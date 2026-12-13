@@ -7,33 +7,33 @@
 <style>
 :root{--ink:#1d2433;--mut:#5b6577;--line:#d7dce5;--bg:#f4f6fa;--card:#fff;--pri:#1f4e8c;--pri2:#e7effa;--ok:#13795b;--okbg:#e3f5ee;--bad:#b42318;--badbg:#fde8e6;--warn:#8a5a00;--warnbg:#fff4d6;--ph:#ffe66d}
 *{box-sizing:border-box}
-body{margin:0;font-family:"TH Sarabun New","Sarabun","Leelawadee UI",Tahoma,sans-serif;font-size:17px;color:var(--ink);background:var(--bg)}
+body{margin:0;font-family:"Angsana New","AngsanaUPC","TH Sarabun New","Leelawadee UI",Tahoma,serif;font-size:16pt;color:var(--ink);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 header.top{background:#16325a;color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-header.top h1{font-size:21px;margin:0;font-weight:700}
+header.top h1{font-size:22pt;margin:0;font-weight:700}
 header.top .sp{flex:1}
-header.top .co{opacity:.85;font-size:16px}
+header.top .co{opacity:.85;font-size:16pt}
 nav#nav{display:flex;flex-wrap:wrap;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;position:sticky;top:0;z-index:20}
 nav#nav button{border:1px solid transparent;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--mut)}
 nav#nav button.on{background:var(--pri2);color:var(--pri);border-color:#bcd2f0}
-nav#nav .bd{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;font-size:13px;margin-left:5px;background:var(--badbg);color:var(--bad)}
+nav#nav .bd{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;font-size:13pt;margin-left:5px;background:var(--badbg);color:var(--bad)}
 nav#nav .bd.ok{background:var(--okbg);color:var(--ok)}
 main{padding:14px 16px 60px;max-width:1500px;margin:0 auto}
 section.tab{display:none}section.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
-.card h2{margin:0 0 8px;font-size:20px}
-.card h3{margin:12px 0 6px;font-size:18px}
+.card h2{margin:0 0 8px;font-size:20pt}
+.card h3{margin:12px 0 6px;font-size:18pt}
 .btn{border:1px solid var(--pri);background:var(--pri);color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer}
 .btn.sec{background:#fff;color:var(--pri)}
 .btn.bad{background:#fff;color:var(--bad);border-color:var(--bad)}
-.btn.sm{padding:2px 9px;font-size:15px}
+.btn.sm{padding:2px 9px;font-size:16pt}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 header.top .btn{background:#fff;color:#16325a;border-color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
-label.f{display:block;font-weight:600;color:var(--mut);font-size:15px}
+label.f{display:block;font-weight:600;color:var(--mut);font-size:16pt}
 label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:3px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:400;color:var(--ink)}
 .tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff}
-table.t{border-collapse:collapse;width:100%;font-size:16px}
+table.t{border-collapse:collapse;width:100%;font-size:16pt}
 table.t th{position:sticky;top:0;background:#eef2f8;text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);z-index:2;white-space:nowrap}
 table.t td{padding:4px 8px;border-bottom:1px solid #edf0f5;vertical-align:top}
 table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -41,9 +41,9 @@ table.t tr.tot td{font-weight:700;background:#f7f9fc}
 table.t tr.itm td{font-weight:700;background:#f0f4fb}
 table.t tr.sec td{background:#dfe8f6;font-weight:700}
 table.t td select{max-width:340px;width:100%;padding:2px 4px}
-.pill{display:inline-block;padding:1px 9px;border-radius:12px;font-size:14px;font-weight:600}
+.pill{display:inline-block;padding:1px 9px;border-radius:12px;font-size:14pt;font-weight:600}
 .pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.mut{background:#eceff4;color:var(--mut)}
-.msg{padding:7px 11px;border-radius:8px;margin:6px 0;font-size:16px}
+.msg{padding:7px 11px;border-radius:8px;margin:6px 0;font-size:16pt}
 .msg.ok{background:var(--okbg);color:var(--ok)}.msg.bad{background:var(--badbg);color:var(--bad)}.msg.warn{background:var(--warnbg);color:var(--warn)}.msg.info{background:var(--pri2);color:var(--pri)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .mut{color:var(--mut)}
@@ -54,9 +54,9 @@ a.lk{color:var(--pri);cursor:pointer;text-decoration:underline}
 #modal .box{background:#fff;border-radius:12px;padding:16px;width:min(1000px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .fs{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px 30px;max-width:900px;margin:0 auto 18px}
 .fs .hd{text-align:center;line-height:1.3;font-weight:700;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:6px}
-.fs .hd div:first-child{font-size:20px}
-.fs .unit{text-align:right;font-size:15px;margin-top:4px}
-table.st{width:100%;border-collapse:collapse;font-size:17px}
+.fs .hd div:first-child{font-size:20pt}
+.fs .unit{text-align:right;font-size:16pt;margin-top:4px}
+table.st{width:100%;border-collapse:collapse;font-size:16pt}
 table.st th{border-top:1px solid #000;border-bottom:1px solid #000;padding:3px 6px;text-align:right}
 table.st th:first-child{text-align:left}
 table.st td{padding:2px 6px;vertical-align:top}
@@ -68,26 +68,26 @@ table.st tr.t td{font-weight:700}
 table.st tr.t td.n{border-top:1px solid #000}
 table.st tr.g td{font-weight:700}
 table.st tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000}
-.fs .cert{margin-top:20px;text-align:center;font-size:16px;line-height:1.7}
+.fs .cert{margin-top:20px;text-align:center;font-size:16pt;line-height:1.7}
 .nbk{margin:0 0 6px}
-.nt-h{font-weight:700;margin:16px 0 4px;font-size:19px}
+.nt-h{font-weight:700;margin:16px 0 4px;font-size:18pt}
 .nsub{font-weight:700;margin:8px 0 3px 12px}
 .ntext{margin:3px 0 6px;padding:3px 6px;border-radius:6px;white-space:pre-wrap;text-align:justify;outline:none;border:1px dashed transparent}
 .ntext:hover{border-color:#b9c4d6;background:#fafcff}.ntext:focus{border-color:var(--pri);background:#fff}
-table.nt{border-collapse:collapse;width:100%;margin:2px 0 8px;font-size:16px}
+table.nt{border-collapse:collapse;width:100%;margin:2px 0 8px;font-size:16pt}
 table.nt th{border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 6px;text-align:right}
 table.nt th:first-child{text-align:left}
 table.nt td{padding:1px 6px}
 table.nt td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.nt tr.t td.n{border-top:1px solid #000;font-weight:700}table.nt tr.t td:first-child{font-weight:700}
 table.nt tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000;font-weight:700}table.nt tr.g td:first-child{font-weight:700}
-.nunit{text-align:right;font-size:14px}
-.warnbox{background:var(--badbg);color:var(--bad);padding:3px 8px;border-radius:6px;font-size:15px;margin:2px 0 8px}
+.nunit{text-align:right;font-size:14pt}
+.warnbox{background:var(--badbg);color:var(--bad);padding:3px 8px;border-radius:6px;font-size:16pt;margin:2px 0 8px}
 .printarea{display:none}
 .pgtab{width:100%;border-collapse:collapse}
 .pgtab thead td{padding:0}
 .pgtab .ph3{text-align:center;font-weight:700;line-height:1.35;border-bottom:1.5px solid #000;margin-bottom:8px;padding-bottom:6px}
-.pgtab .ph3 div:first-child{font-size:20px}
+.pgtab .ph3 div:first-child{font-size:20pt}
 .pgtab>tbody>tr>td{padding:0}
 .keep{break-inside:avoid;page-break-inside:avoid}
 @media print{
@@ -104,6 +104,40 @@ table.nt tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000;font-
  .nt-h{break-after:avoid;page-break-after:avoid}
  .warnbox{display:none}
 }
+
+/* ---- ปรับหน้าตา (Angsana New 16pt) ---- */
+html{-webkit-text-size-adjust:100%}
+body{font-size:16pt;line-height:1.25;background:linear-gradient(180deg,#eef2f9 0,#f6f8fc 240px)}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+header.top{background:linear-gradient(90deg,#0f2748,#1f4e8c);box-shadow:0 2px 8px rgba(15,39,72,.25);padding:10px 18px}
+header.top h1{letter-spacing:.3px}
+header.top .btn{font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+header.top .btn:hover{background:#e7effa}
+nav#nav{box-shadow:0 2px 6px rgba(20,40,80,.08);padding:8px 14px}
+nav#nav button{transition:background .15s,color .15s}
+nav#nav button:hover{background:#f0f4fb;color:var(--pri)}
+nav#nav button.on{box-shadow:inset 0 -3px 0 var(--pri)}
+.card{box-shadow:0 1px 3px rgba(20,40,80,.08),0 6px 18px rgba(20,40,80,.05);border-color:#e1e6ef;border-radius:14px;padding:16px 20px}
+.card h2{color:#16325a;border-left:5px solid var(--pri);padding-left:10px;margin-bottom:10px}
+.btn{font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:filter .15s,transform .05s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}
+.btn.sec:hover{background:var(--pri2);filter:none}
+input,select,textarea{border:1px solid #c9d1de;border-radius:8px;padding:4px 8px;background:#fff}
+input:focus,select:focus,textarea:focus,.btn:focus-visible,nav#nav button:focus-visible{outline:3px solid #9cc0ee;outline-offset:1px;border-color:var(--pri)}
+input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
+table.t th{background:#e7eef9;color:#16325a}
+table.t tbody tr:nth-child(even):not(.sec):not(.tot):not(.itm) td{background:#fafbfe}
+table.t tbody tr:hover td{background:#eef4fd}
+.tw{border-radius:10px;box-shadow:inset 0 0 0 1px #e1e6ef}
+.fs{box-shadow:0 2px 10px rgba(20,40,80,.1);border-radius:4px;padding:26px 34px}
+.msg{border-left:4px solid currentColor}
+.pill{letter-spacing:.2px}
+.cert{margin-top:26px}
+.cert .sgs{display:flex;justify-content:center;gap:56px;flex-wrap:wrap;margin-top:6px}
+.cert .sg{text-align:center;min-width:280px}
+.dirbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:8px}
+@media (max-width:700px){nav#nav{position:static}}
+@media print{.cert .sgs{gap:40px}.cert .sg{min-width:0}}
 </style>
 </head>
 <body>
@@ -169,7 +203,7 @@ const sideOf=k=>CATK[k]?CATK[k].side:'D';
 
 /* ================= State ================= */
 const mk=()=>Object.create(null);
-function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:''},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{},plan:planDefault(),sampling:smDefault()};}
+function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:'',directors:{count:1,names:['','']}},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{},plan:planDefault(),sampling:smDefault()};}
 let S=blank();let K={};let dirty=false;let NN={};let NEX={};
 const markDirty=()=>{dirty=true;};
 
@@ -480,7 +514,7 @@ function rEntity(){
  <label class="f">วันสิ้นรอบบัญชี (ค.ศ. เลือกจากปฏิทิน)<input type="date" data-ent="fyEnd" value="${esc(E.fyEnd)}"></label>
  <label class="f">ที่อยู่สำนักงานใหญ่<textarea rows="2" data-ent="address">${esc(E.address)}</textarea></label>
  <label class="f">ประเภทธุรกิจ / วัตถุประสงค์หลัก<textarea rows="2" data-ent="business" placeholder="เช่น จำหน่ายสินค้า...">${esc(E.business)}</textarea></label></div>
- <p>วันที่แสดงในงบ: <b>${esc(fy||'ยังไม่ได้กรอก')}</b> · ปีปัจจุบัน/ปีเปรียบเทียบจาก TB: <b>${esc(y[0])} / ${esc(y[1])}</b></p>${warn}</div>`;
+ <p>วันที่แสดงในงบ: <b>${esc(fy||'ยังไม่ได้กรอก')}</b> · ปีปัจจุบัน/ปีเปรียบเทียบจาก TB: <b>${esc(y[0])} / ${esc(y[1])}</b></p>${warn}</div>`+dirCard();
 }
 
 /* ================= 2 Import ================= */
@@ -654,7 +688,7 @@ function stBlock(kind,title,rows,opt){
  const y=yl();
  return`<div class="${opt.print?'':'fs'}">${opt.nohd?'':`<div class="hd">${hdr3Inner(title,kind)}</div>`}<div class="unit">หน่วย : บาท</div>
  <table class="st"><tr><th></th><th style="text-align:center">หมายเหตุ</th><th>${esc(y[0])}</th><th>${esc(y[1])}</th></tr>${stRows(rows,opt)}</table>
- ${opt.cert?`<div class="cert">หมายเหตุประกอบงบการเงินเป็นส่วนหนึ่งของงบการเงินนี้<br>ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ<br><br>ลงชื่อ.......................................................กรรมการ<br>(${phHtml('[รอข้อมูล: ชื่อกรรมการผู้ลงนาม]')})</div>`:''}</div>`;}
+ ${opt.cert?`<div class="cert">หมายเหตุประกอบงบการเงินเป็นส่วนหนึ่งของงบการเงินนี้<br>ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ<br><br>${sigHtml()}</div>`:''}</div>`;}
 function hdr3Inner(title,kind){return`<div>${esc(coName())}</div><div>${esc(title)}</div><div>${phHtml(statementDateLine(kind))}</div>`;}
 function rFS(){
  if(!hasTB()){$('#p-fs').innerHTML='<div class="card"><div class="msg info">นำเข้า TB ก่อน (แท็บ 2)</div></div>';return;}
@@ -780,6 +814,7 @@ function validateWork(o){
  if(o.app!=='AuditProject')E.push('ไม่ใช่ไฟล์งานของ Audit Project (app ไม่ตรง)');
  if(o.version!==1)E.push('เวอร์ชันไฟล์ไม่รองรับ: '+o.version);
  if(isO(o.entity)){['name','fyEnd','address','business'].forEach(f=>{if(o.entity[f]==null)C.entity[f]='';else if(str(o.entity[f]))C.entity[f]=o.entity[f];else E.push('ข้อมูลกิจการ.'+f+' ต้องเป็นข้อความ');});}else E.push('ไม่มีข้อมูลกิจการ');
+ C.entity.directors=validateDirectors(isO(o.entity)?o.entity.directors:null,E);
  if(isO(o.years)){['cur','prev'].forEach(f=>{const v=o.years[f];if(v==null)C.years[f]=null;else if(fin(v)||str(v))C.years[f]=v;else E.push('years.'+f+' ไม่ถูกต้อง');});}else E.push('ไม่มี years');
  if(!Array.isArray(o.tb))E.push('tb ต้องเป็นรายการ');else{const seen=new Set();o.tb.forEach((t,i)=>{if(!isO(t)||!str(t.code)||!t.code||!str(t.name)||!fin(t.cur)||!fin(t.prev)){E.push('tb แถวที่ '+(i+1)+' ไม่ถูกต้อง');return;}if(seen.has(t.code))W.push('รหัสบัญชีซ้ำใน tb: '+t.code);seen.add(t.code);C.tb.push({code:t.code,name:t.name,cur:t.cur,prev:t.prev,inCur:t.inCur!==false,inPrev:t.inPrev!==false,dupCur:!!t.dupCur,dupPrev:!!t.dupPrev});});}
  if(!Array.isArray(o.mapRows))E.push('mapRows ต้องเป็นรายการ');else o.mapRows.forEach((r,i)=>{if(!isO(r)||!str(r.code)||!str(r.item)){E.push('mapRows แถวที่ '+(i+1)+' ไม่ถูกต้อง');return;}C.mapRows.push({code:r.code,item:r.item,name:str(r.name)?r.name:'',cur:fin(r.cur)?r.cur:null,prev:fin(r.prev)?r.prev:null,row:fin(r.row)?r.row:0});});
@@ -1209,6 +1244,24 @@ function validateSampling(p,E){
   if(bad){E.push('sampling.items['+k+'].res ไม่ถูกต้อง');continue;}
   D.items[k]={method:c.method||'',conf:c.conf==null?null:c.conf,tm:c.tm==null?null:c.tm,seed:c.seed||'',n:c.n==null?null:c.n,thr:c.thr==null?null:c.thr,recon:{on:rc?rc.on:false,reason:rc&&rc.reason?rc.reason:'',diff:rc&&rc.diff!=null?rc.diff:null},res};}}
  return D;}
+
+/* ================= กรรมการผู้ลงนาม (เพิ่มใหม่) ================= */
+function dirOf(){const d=S.entity.directors||{count:1,names:['','']};return{count:d.count===2?2:1,names:[d.names&&d.names[0]||'',d.names&&d.names[1]||'']};}
+function sigHtml(){const d=dirOf();let h='<div class="sgs">';
+ for(let i=0;i<d.count;i++){const n=d.names[i].trim();h+=`<div class="sg">ลงชื่อ.......................................................กรรมการ<br>(${n?esc(n):phHtml('[รอข้อมูล: ชื่อกรรมการ'+(d.count===2?' คนที่ '+(i+1):'')+']')})</div>`;}
+ return h+'</div>';}
+function dirCard(){const d=dirOf();
+ return`<div class="card"><h2>กรรมการผู้ลงนาม</h2><p class="mut">ใช้ในช่องลงชื่อท้ายงบการเงิน (แท็บ 7 และตอนพิมพ์งบ) เลือกจำนวนกรรมการที่ลงนามได้ 1 หรือ 2 คน</p>
+ <label class="f" style="max-width:260px">จำนวนกรรมการที่ลงนาม<select data-dir="count"><option value="1" ${d.count===1?'selected':''}>1 คน</option><option value="2" ${d.count===2?'selected':''}>2 คน</option></select></label>
+ <div class="dirbox">${[0,1].slice(0,d.count).map(i=>`<label class="f">ชื่อกรรมการ${d.count===2?' คนที่ '+(i+1):''} (รวมคำนำหน้าชื่อ)<input data-dir="name${i}" value="${esc(d.names[i])}" placeholder="เช่น นายสมชาย ใจดี"></label>`).join('')}</div></div>`;}
+document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&t.dataset.dir;if(!f)return;
+ const d=S.entity.directors=dirOf();
+ if(f==='count'){d.count=t.value==='2'?2:1;markDirty();rEntity();updateNav();return;}
+ const i=f==='name1'?1:0;d.names[i]=t.value.trim();t.value=d.names[i];markDirty();});
+function validateDirectors(d,E){const D={count:1,names:['','']};if(d==null)return D;
+ const ok=d&&typeof d==='object'&&!Array.isArray(d)&&(d.count===1||d.count===2)&&Array.isArray(d.names)&&d.names.length===2&&d.names.every(x=>typeof x==='string');
+ if(!ok){E.push('entity.directors ไม่ถูกต้อง (count ต้องเป็น 1 หรือ 2 และ names เป็นข้อความ 2 ช่อง)');return D;}
+ return{count:d.count,names:[d.names[0],d.names[1]]};}
 
 recalc();show('entity');
 </script>
