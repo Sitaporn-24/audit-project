@@ -125,6 +125,7 @@ table.nt tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000;font-
  <section class="tab" id="p-lead"></section>
  <section class="tab" id="p-fs"></section>
  <section class="tab" id="p-notes"></section>
+ <section class="tab" id="p-plan"></section>
 </main>
 <div id="modal"><div class="box" id="modalBox"></div></div>
 <div id="printFS" class="printarea"></div>
@@ -167,7 +168,7 @@ const sideOf=k=>CATK[k]?CATK[k].side:'D';
 
 /* ================= State ================= */
 const mk=()=>Object.create(null);
-function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:''},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{}};}
+function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:''},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{},plan:planDefault()};}
 let S=blank();let K={};let dirty=false;let NN={};let NEX={};
 const markDirty=()=>{dirty=true;};
 
@@ -440,7 +441,7 @@ function noteStats(B){
 }
 
 /* ================= Rendering: shared ================= */
-const TABS=[['entity','1 ข้อมูลกิจการ'],['import','2 นำเข้า TB'],['map','3 จับคู่รายการในงบ'],['tb','4 TB'],['adj','5 ADJ'],['lead','6 Leadsheet'],['fs','7 งบการเงิน'],['notes','8 หมายเหตุ']];
+const TABS=[['entity','1 ข้อมูลกิจการ'],['import','2 นำเข้า TB'],['map','3 จับคู่รายการในงบ'],['tb','4 TB'],['adj','5 ADJ'],['lead','6 Leadsheet'],['fs','7 งบการเงิน'],['notes','8 หมายเหตุ'],['plan','9 วางแผน']];
 let TAB='entity';
 const yl=()=>ylab();
 const hasTB=()=>S.tb.length>0;
@@ -466,7 +467,7 @@ function updateNav(){
  $('#coName').textContent=S.entity.name?'· '+S.entity.name:'';
 }
 function show(t){TAB=t;document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='p-'+t));renderTab(t);updateNav();}
-function renderTab(t){({entity:rEntity,import:rImport,map:rMap,tb:rTB,adj:rAdj,lead:rLead,fs:rFS,notes:rNotes})[t]();}
+function renderTab(t){({entity:rEntity,import:rImport,map:rMap,tb:rTB,adj:rAdj,lead:rLead,fs:rFS,notes:rNotes,plan:rPlan})[t]();}
 function renderAll(){recalc();renderTab(TAB);updateNav();}
 
 /* ================= 1 Entity ================= */
@@ -792,6 +793,7 @@ function validateWork(o){
    C.adj.push({id:a.id,type:a.type,no:a.no,year:a.year,desc:str(a.desc)?a.desc:'',lines:L,status:a.status,src:str(a.src)?a.src:undefined,edited:a.edited===true||undefined});});}
  if(isO(o.seq)){['AJE','RJE'].forEach(k=>{if(fin(o.seq[k]))C.seq[k]=o.seq[k];});}
  if(isO(o.srcInfo))C.srcInfo=JSON.parse(JSON.stringify(o.srcInfo));
+ C.plan=validatePlan(o.plan,E);
  C.adj.forEach(a=>a.lines.forEach(l=>{if(l.kind==='acct'&&!C.tb.some(t=>t.code===l.ref))W.push('ADJ '+a.no+' อ้างบัญชี '+l.ref+' ที่ไม่มีใน TB');}));
  return{E,W,C};}
 function loadJsonText(txt){
@@ -855,7 +857,135 @@ function addWb(name,buf,isCsv){
  for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false});
   const rec={file:name,sheet:isCsv?name.replace(/\.[^.]+$/,''):sn,aoa};const ix=POOL.findIndex(p=>p.file===rec.file&&p.sheet===rec.sheet);if(ix>=0)POOL[ix]=rec;else POOL.push(rec);}
  autoSheets();}
-window.AP={get S(){return S;},get K(){return K;},POOL,IMP,addWb,importTb,importMap,recalc,renderAll,show,notesBlocks,noteStats,validateWork,loadJsonText,checks,get NN(){return NN;},openEdFn:openEd,syncDrafts,saveObj:()=>JSON.parse(JSON.stringify(S)),setS:x=>{S=x;},fmt};
+window.AP={get S(){return S;},get K(){return K;},POOL,IMP,addWb,importTb,importMap,recalc,renderAll,show,notesBlocks,noteStats,validateWork,loadJsonText,checks,get NN(){return NN;},openEdFn:openEd,syncDrafts,saveObj:()=>JSON.parse(JSON.stringify(S)),setS:x=>{S=x;},fmt,planSummary,planMat,planScope};
+/* ================= 9 วางแผน (Materiality · Scoping · ROMM) — เพิ่มใหม่ ไม่แตะส่วนเดิม ================= */
+const PL_BENCH=[['rev','รายได้รวม'],['pbt','กำไรก่อนภาษีเงินได้'],['ta','สินทรัพย์รวม'],['eq','ส่วนของผู้ถือหุ้นรวม']];
+const PL_ASSERT=[['E','มีอยู่จริง'],['C','ครบถ้วน'],['A','ถูกต้อง'],['CO','ตัดยอด']];
+const PL_LVL={L:'ต่ำ',M:'กลาง',H:'สูง'};const PL_RANK={L:1,M:2,H:3};
+const PL_METHOD={H:'MUS 95%',M:'MUS 90% หรือ Random',L:'Analytical'};
+const PL_METHOD_OPTS=['MUS 95%','MUS 90%','Random','Analytical'];
+const PL_REV='รายได้จากการขายและบริการ';
+function planDefault(){return{mat:{bench:'',om:null,pm:75,ctt:5,reason:'',saved:null},sig:mk(),risk:mk(),inhReason:mk(),method:mk()};}
+function planBench(){
+ const v=(rows,l)=>{const r=rows.find(x=>x.l===l);return r?r.v[0]:0;};
+ return{rev:v(K.pl,'รวมรายได้'),pbt:v(K.pl,'กำไร (ขาดทุน) ก่อนภาษีเงินได้'),ta:v(K.bs,'รวมสินทรัพย์'),eq:v(K.bs,'รวมส่วนของผู้ถือหุ้น')};}
+const plPct=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<=100;
+function planMat(m){ // m = ค่าที่ใช้คำนวณ (draft หรือ saved) → {base,OM,PM,CTT,err}
+ if(!m||!m.bench)return{err:'ยังไม่ได้เลือก Benchmark'};
+ const B=planBench();const base=B[m.bench];
+ if(!(base>0))return{base,err:'Benchmark ที่เลือกมียอดเป็นศูนย์หรือติดลบ ใช้คำนวณไม่ได้'};
+ if(!plPct(m.om))return{base,err:'ยังไม่ได้กรอก % ของ OM (0–100)'};
+ if(!plPct(m.pm)||!plPct(m.ctt))return{base,err:'% ของ PM / CTT ต้องอยู่ระหว่าง 0–100'};
+ const OM=r2(base*m.om/100);return{base,OM,PM:r2(OM*m.pm/100),CTT:r2(OM*m.ctt/100)};}
+function planScope(){ // รายการในงบทุกบรรทัด + ธง Significant
+ const M=S.plan.mat.saved?planMat(S.plan.mat.saved):null;const PM=M&&!M.err?M.PM:null;
+ const rows=K.bs.concat(K.pl).filter(r=>r.t==='i'&&r.key);
+ return rows.map(r=>{const cur=r.v[0],prev=r.v[1];const quant=PM!=null&&Math.abs(cur)>PM;
+  const sg=S.plan.sig[r.key];const manual=!!(sg&&sg.on);const manualOk=manual&&!!(sg.reason||'').trim();
+  return{key:r.key,label:r.l,cur,prev,quant,manual,manualOk,sig:quant||manualOk,pct:PM?Math.abs(cur)/PM*100:null};});}
+function planInh(key,a){ // ความเสี่ยงสืบเนื่องที่ใช้จริง (รายได้: สูงเป็นค่าเริ่มต้น ลดได้เมื่อกรอกเหตุผล)
+ const st=((S.plan.risk[key]||{})[a]||{}).inh;
+ if(key===PL_REV){if(!st)return'H';if(st!=='H'&&!(S.plan.inhReason[key]||'').trim())return'H';}
+ return st||'';}
+function planCtl(key,a){return((S.plan.risk[key]||{})[a]||{}).ctl||'';}
+function planRomm(key,a){const i=planInh(key,a),c=planCtl(key,a);if(!i||!c)return'';return PL_RANK[i]>=PL_RANK[c]?i:c;}
+function planMethod(key,a){const rm=planRomm(key,a);if(!rm)return{sug:'',chosen:'',ov:false};const o=S.plan.method[key+'|'+a];return{sug:PL_METHOD[rm],chosen:o||PL_METHOD[rm],ov:!!o};}
+function planSummary(){
+ const M=S.plan.mat.saved?planMat(S.plan.mat.saved):null;const sc=planScope();const sigs=sc.filter(x=>x.sig);
+ return{mat:M,saved:S.plan.mat.saved,sig:sigs.map(x=>({key:x.key,label:x.label,cur:x.cur,quant:x.quant,assert:PL_ASSERT.map(([a])=>({a,inh:planInh(x.key,a),ctl:planCtl(x.key,a),romm:planRomm(x.key,a),method:planMethod(x.key,a)}))})),nScope:sc.length};}
+const plOpt=(cur,withBlank)=>(withBlank?`<option value="">—</option>`:'')+['L','M','H'].map(l=>`<option value="${l}" ${cur===l?'selected':''}>${PL_LVL[l]}</option>`).join('');
+const plF=v=>v==null?'':fmt(v);
+function rPlan(){
+ if(!hasTB()){$('#p-plan').innerHTML='<div class="card"><div class="msg info">นำเข้า TB ก่อน (แท็บ 2)</div></div>';return;}
+ const P=S.plan,m=P.mat,y=yl()[0];const B=planBench();
+ const D=planMat(m),SV=P.mat.saved?planMat(P.mat.saved):null;
+ const same=P.mat.saved&&P.mat.saved.bench===m.bench&&P.mat.saved.om===m.om&&P.mat.saved.pm===m.pm&&P.mat.saved.ctt===m.ctt&&P.mat.saved.reason===m.reason;
+ const val=n=>n==null||n===''?'':n;
+ // ---- Materiality
+ const benchRows=PL_BENCH.map(([k,l])=>`<tr><td><label><input type="radio" name="plBench" data-pl="bench" value="${k}" ${m.bench===k?'checked':''}> ${l}</label></td><td class="n">${fmt(B[k])||'-'}</td></tr>`).join('');
+ const matH=`<div class="card"><h2>1. Materiality (ปี ${esc(y)} · จาก TB หลังปรับปรุง)</h2>
+ <p class="mut">เลือก Benchmark และกรอก % เอง โปรแกรมไม่เลือกหรือกำหนด % ให้ (ค่าเริ่มต้นของ PM = 75% และ CTT = 5% แก้ได้) ยอด Benchmark เปลี่ยนตาม ADJ ทันที</p>
+ <div class="grid2"><div><table class="t"><thead><tr><th>Benchmark</th><th class="n">ยอด (บาท)</th></tr></thead><tbody>${benchRows}</tbody></table></div>
+ <div><label>% ของ Benchmark → OM <input type="number" step="any" min="0" max="100" data-pl="om" value="${val(m.om)}" style="width:90px"> %</label><br>
+ <label>PM = OM × <input type="number" step="any" min="0" max="100" data-pl="pm" value="${val(m.pm)}" style="width:90px"> %</label><br>
+ <label>CTT = OM × <input type="number" step="any" min="0" max="100" data-pl="ctt" value="${val(m.ctt)}" style="width:90px"> %</label></div></div>
+ <label>เหตุผลที่เลือก Benchmark (บังคับกรอกก่อนบันทึก)<textarea data-pl="reason" rows="2" style="width:100%">${esc(m.reason)}</textarea></label>
+ <p>${D.err?`<span class="pill warn">${esc(D.err)}</span>`:`ตัวอย่างค่าที่กำลังกรอก: OM <b>${fmt(D.OM)}</b> · PM <b>${fmt(D.PM)}</b> · CTT <b>${fmt(D.CTT)}</b> บาท`}</p>
+ <button class="btn" data-plact="saveMat">บันทึก Materiality</button> ${same?'<span class="pill ok">บันทึกแล้ว — ตรงกับค่าที่กรอก</span>':(P.mat.saved?'<span class="pill warn">ค่าที่กรอกยังไม่ได้บันทึก (การ Scoping/ROMM ใช้ค่าที่บันทึกล่าสุด)</span>':'<span class="pill warn">ยังไม่ได้บันทึก (Scoping/ROMM ยังไม่ทำงาน)</span>')}
+ <div id="plMsg"></div></div>`;
+ // ---- Scoping
+ const sc=planScope();
+ const scH=`<div class="card"><h2>2. Scoping — ทุกรายการในงบเทียบ PM${SV&&!SV.err?` (PM ${fmt(SV.PM)})`:''}</h2>
+ ${SV&&!SV.err?'':'<div class="msg warn">ต้องบันทึก Materiality ก่อน จึงจะมีธง Significant ตามเกณฑ์ PM (ยังติ๊ก Significant เชิงคุณภาพได้)</div>'}
+ <div class="tw"><table class="t"><thead><tr><th>รายการในงบ</th><th class="n">ปี ${esc(y)}</th><th class="n">ปีก่อน</th><th class="n">% ของ PM</th><th>สถานะ</th><th>Significant เชิงคุณภาพ + เหตุผล</th></tr></thead><tbody>
+ ${sc.map(x=>{const sg=P.sig[x.key]||{};const st=x.quant?'<span class="pill bad">Significant (เกิน PM)</span>':x.manualOk?'<span class="pill bad">Significant (เชิงคุณภาพ)</span>':x.manual?'<span class="pill warn">ติ๊กแล้วแต่ยังไม่มีเหตุผล</span>':'<span class="pill mut">ไม่ Significant</span>';
+  const q=x.quant?'<span class="mut">เกิน PM อยู่แล้ว</span>':`<label><input type="checkbox" data-pl="sigon" data-k="${esc(x.key)}" ${sg.on?'checked':''}> เป็น Significant</label>${sg.on?` <input type="text" data-pl="sigre" data-k="${esc(x.key)}" value="${esc(sg.reason||'')}" placeholder="เหตุผลเชิงคุณภาพ (บังคับ)" style="width:55%">`:''}`;
+  return`<tr><td>${esc(x.label)}</td><td class="n">${fmt(x.cur)||'-'}</td><td class="n">${fmt(x.prev)||'-'}</td><td class="n">${x.pct==null?'':x.pct.toFixed(1)+'%'}</td><td>${st}</td><td>${q}</td></tr>`;}).join('')}
+ </tbody></table></div></div>`;
+ // ---- ROMM
+ const sigs=sc.filter(x=>x.sig);
+ const lv=(k,a,f,cur)=>`<select data-pl="${f}" data-k="${esc(k)}" data-a="${a}">${plOpt(cur,true)}</select>`;
+ const rommH=`<div class="card"><h2>3. ROMM — เฉพาะรายการ Significant</h2>
+ <p class="mut">เลือกความเสี่ยงสืบเนื่องและความเสี่ยงการควบคุมเอง (ต่ำ/กลาง/สูง) ROMM = ระดับที่สูงกว่า · วิธีตรวจที่แนะนำ: สูง = MUS 95% · กลาง = MUS 90% หรือ Random · ต่ำ = Analytical เปลี่ยนได้ · รายได้จากการขายและบริการตั้งความเสี่ยงสืบเนื่องเป็นสูงไว้ก่อน (ข้อสันนิษฐานการรับรู้รายได้) ลดได้เมื่อกรอกเหตุผล</p>
+ ${sigs.length?`<div class="tw"><table class="t"><thead><tr><th>รายการ</th><th>Assertion</th><th>สืบเนื่อง</th><th>ควบคุม</th><th>ROMM</th><th>วิธีที่แนะนำ</th><th>วิธีที่เลือก</th></tr></thead><tbody>
+ ${sigs.map(x=>PL_ASSERT.map(([a,al],i)=>{const inh=planInh(x.key,a),ctl=planCtl(x.key,a),rm=planRomm(x.key,a),me=planMethod(x.key,a);const ov=S.plan.method[x.key+'|'+a]||'';
+  const mopt=`<select data-pl="meth" data-k="${esc(x.key)}" data-a="${a}"><option value="">ตามที่แนะนำ</option>${PL_METHOD_OPTS.map(o=>`<option ${ov===o?'selected':''}>${o}</option>`).join('')}</select>`;
+  return`<tr>${i===0?`<td rowspan="${PL_ASSERT.length}"><b>${esc(x.label)}</b></td>`:''}<td>${al}</td><td>${lv(x.key,a,'inh',inh)}</td><td>${lv(x.key,a,'ctl',ctl)}</td><td>${rm?`<span class="pill ${rm==='H'?'bad':rm==='M'?'warn':'ok'}">${PL_LVL[rm]}</span>`:'<span class="mut">ยังไม่ครบ</span>'}</td><td>${esc(me.sug)}</td><td>${rm?mopt:''}</td></tr>`;}).join('')
+  +(x.key===PL_REV?`<tr><td colspan="7"><label>เหตุผลที่ลดความเสี่ยงสืบเนื่องของรายได้ต่ำกว่า "สูง" (ถ้าไม่กรอก ระบบคงเป็นสูง):<input type="text" data-pl="inhre" data-k="${esc(x.key)}" value="${esc(P.inhReason[x.key]||'')}" style="width:100%"></label></td></tr>`:'')).join('')}
+ </tbody></table></div>`:'<div class="msg info">ยังไม่มีรายการ Significant</div>'}</div>`;
+ // ---- Summary (หน้าเดียว)
+ const S1=planSummary();
+ const sumH=`<div class="card" id="plSum"><h2>สรุปการวางแผน (หน้าเดียว)</h2>
+ ${S1.mat&&!S1.mat.err?`<table class="t"><tbody><tr><td>Benchmark</td><td>${esc((PL_BENCH.find(b=>b[0]===S1.saved.bench)||[])[1]||'')} = ${fmt(S1.mat.base)} บาท · OM ${S1.saved.om}% · PM = ${S1.saved.pm}% ของ OM · CTT = ${S1.saved.ctt}% ของ OM</td></tr>
+ <tr><td>OM / PM / CTT</td><td><b>${fmt(S1.mat.OM)}</b> / <b>${fmt(S1.mat.PM)}</b> / <b>${fmt(S1.mat.CTT)}</b> บาท</td></tr>
+ <tr><td>เหตุผลเลือก Benchmark</td><td>${esc(S1.saved.reason)}</td></tr></tbody></table>`:'<div class="msg warn">ยังไม่ได้บันทึก Materiality'+(S1.mat&&S1.mat.err?' ('+esc(S1.mat.err)+')':'')+'</div>'}
+ <p>รายการในงบ ${S1.nScope} รายการ · Significant <b>${S1.sig.length}</b> รายการ</p>
+ ${S1.sig.length?`<table class="t"><thead><tr><th>รายการ Significant</th><th class="n">ยอดปี ${esc(y)}</th>${PL_ASSERT.map(a=>`<th>${a[1]}<br><small>ROMM · วิธีตรวจ</small></th>`).join('')}</tr></thead><tbody>
+ ${S1.sig.map(x=>`<tr><td>${esc(x.label)}${x.quant?'':' <small>(เชิงคุณภาพ)</small>'}</td><td class="n">${fmt(x.cur)||'-'}</td>${x.assert.map(a=>`<td>${a.romm?`${PL_LVL[a.romm]} · ${esc(a.method.chosen)}${a.method.ov?'':' <small>(แนะนำ)</small>'}`:'<span class="mut">ยังไม่ประเมิน</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:''}</div>`;
+ $('#p-plan').innerHTML=sumH+matH+scH+rommH;
+}
+function plRefresh(){const y=window.scrollY;rPlan();window.scrollTo(0,y);}
+document.addEventListener('change',e=>{
+ const t=e.target,f=t.dataset&&t.dataset.pl;if(!f)return;const k=t.dataset.k,a=t.dataset.a;const P=S.plan;
+ const numv=v=>{const n=parseFloat(String(v).replace(/,/g,''));return v===''||!isFinite(n)?null:n;};
+ if(f==='bench')P.mat.bench=t.value;
+ else if(f==='om'||f==='pm'||f==='ctt')P.mat[f]=numv(t.value);
+ else if(f==='reason')P.mat.reason=t.value;
+ else if(f==='sigon'){const o=P.sig[k]||(P.sig[k]={on:false,reason:''});o.on=t.checked;}
+ else if(f==='sigre'){const o=P.sig[k]||(P.sig[k]={on:true,reason:''});o.reason=t.value;}
+ else if(f==='inh'||f==='ctl'){const r=P.risk[k]||(P.risk[k]=mk());const o=r[a]||(r[a]={});if(t.value)o[f]=t.value;else delete o[f];
+  if(k===PL_REV&&f==='inh'&&!t.value)o.inh='H';}
+ else if(f==='inhre')P.inhReason[k]=t.value;
+ else if(f==='meth'){if(t.value)P.method[k+'|'+a]=t.value;else delete P.method[k+'|'+a];}
+ markDirty();plRefresh();});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-plact]');if(!b)return;
+ if(b.dataset.plact==='saveMat'){const m=S.plan.mat;const msg=[];
+  if(!m.bench)msg.push('ยังไม่ได้เลือก Benchmark');if(!plPct(m.om))msg.push('ยังไม่ได้กรอก % ของ OM (ต้องมากกว่า 0 และไม่เกิน 100)');
+  if(!plPct(m.pm)||!plPct(m.ctt))msg.push('% ของ PM / CTT ต้องมากกว่า 0 และไม่เกิน 100');
+  if(!(m.reason||'').trim())msg.push('ต้องกรอกเหตุผลที่เลือก Benchmark');
+  const D=planMat(m);if(m.bench&&D.err&&!msg.length)msg.push(D.err);
+  if(msg.length){const el=$('#plMsg');el.innerHTML='<div class="msg bad">บันทึกไม่ได้: '+msg.map(esc).join(' · ')+'</div>';return;}
+  m.saved={bench:m.bench,om:m.om,pm:m.pm,ctt:m.ctt,reason:m.reason.trim()};markDirty();plRefresh();}});
+function validatePlan(p,E){
+ const D=planDefault();if(p==null)return D;
+ const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);const str=x=>typeof x==='string';const lvl=x=>x==='L'||x==='M'||x==='H';
+ if(!isO(p)){E.push('plan ต้องเป็นออบเจกต์');return D;}
+ const numN=(x,l)=>{if(x==null)return null;if(typeof x==='number'&&isFinite(x))return x;E.push('plan.'+l+' ต้องเป็นตัวเลข');return null;};
+ if(isO(p.mat)){const m=p.mat;
+  if(m.bench!=null&&m.bench!==''&&!PL_BENCH.some(b=>b[0]===m.bench))E.push('plan.mat.bench ไม่ถูกต้อง');else D.mat.bench=m.bench||'';
+  D.mat.om=numN(m.om,'mat.om');if(m.pm!=null)D.mat.pm=numN(m.pm,'mat.pm');if(m.ctt!=null)D.mat.ctt=numN(m.ctt,'mat.ctt');
+  if(m.reason!=null){if(str(m.reason))D.mat.reason=m.reason;else E.push('plan.mat.reason ต้องเป็นข้อความ');}
+  if(m.saved!=null){const s=m.saved;if(isO(s)&&PL_BENCH.some(b=>b[0]===s.bench)&&plPct(s.om)&&plPct(s.pm)&&plPct(s.ctt)&&str(s.reason)&&s.reason.trim())D.mat.saved={bench:s.bench,om:s.om,pm:s.pm,ctt:s.ctt,reason:s.reason};else E.push('plan.mat.saved ไม่ถูกต้อง');}
+ }else if(p.mat!=null)E.push('plan.mat ต้องเป็นออบเจกต์');
+ const each=(f,chk)=>{if(p[f]==null)return;if(!isO(p[f])){E.push('plan.'+f+' ต้องเป็นออบเจกต์');return;}for(const k of Object.keys(p[f])){if(k==='__proto__')continue;chk(k,p[f][k]);}};
+ each('sig',(k,v)=>{if(isO(v)&&typeof v.on==='boolean'&&(v.reason==null||str(v.reason)))D.sig[k]={on:v.on,reason:v.reason||''};else E.push('plan.sig['+k+'] ไม่ถูกต้อง');});
+ each('risk',(k,v)=>{if(!isO(v)){E.push('plan.risk['+k+'] ไม่ถูกต้อง');return;}const o=mk();for(const a of Object.keys(v)){if(!PL_ASSERT.some(x=>x[0]===a)||!isO(v[a])){E.push('plan.risk['+k+'].'+a+' ไม่ถูกต้อง');continue;}
+   const q={};let ok=true;['inh','ctl'].forEach(f=>{if(v[a][f]==null)return;if(lvl(v[a][f]))q[f]=v[a][f];else ok=false;});if(ok)o[a]=q;else E.push('plan.risk['+k+'].'+a+' ระดับความเสี่ยงไม่ถูกต้อง');}D.risk[k]=o;});
+ each('inhReason',(k,v)=>{if(str(v))D.inhReason[k]=v;else E.push('plan.inhReason['+k+'] ต้องเป็นข้อความ');});
+ each('method',(k,v)=>{if(str(v)&&PL_METHOD_OPTS.includes(v))D.method[k]=v;else E.push('plan.method['+k+'] ไม่ถูกต้อง');});
+ return D;}
+
 recalc();show('entity');
 </script>
 </body>
