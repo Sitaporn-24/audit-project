@@ -103,13 +103,25 @@ table.nt tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000;font-
  table.nt,table.st{break-inside:avoid;page-break-inside:avoid}
  .nt-h{break-after:avoid;page-break-after:avoid}
  .warnbox{display:none}
- :root{--fh:27mm}
+ :root{--fh:34mm}
  table.st td{padding:0 6px}
  table.st tr.h td{padding-top:4px}
  body{line-height:1.12}
  .pgsp{height:var(--fh)}
  body[data-print=fs] #printFS .pgfoot,body[data-print=notes] #printNotes .pgfoot{display:block;position:fixed;left:0;right:0;bottom:0;height:var(--fh);padding-top:3mm;background:#fff}
  .pgfoot .ph{background:none!important}
+ .printarea,.printarea *{font-family:"Angsana New","AngsanaUPC","TH Sarabun New",serif!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .printarea{font-size:16pt;color:#000}
+ .pgtab .ph3{border-bottom:2px solid #000;padding-bottom:3mm;margin-bottom:4mm;line-height:1.2}
+ .pgtab .ph3 div:first-child{font-size:20pt}
+ .pgtab .ph3 div:nth-child(2){font-size:18pt}
+ .pgtab .ph3 div:nth-child(3){font-weight:400}
+ .fs .unit,.unit,.nunit{font-size:16pt}
+ table.st th,table.nt th{background:#eef1f6;border-top:1.2pt solid #000;border-bottom:1.2pt solid #000}
+ table.st tr.g td.n,table.nt tr.g td.n{border-bottom:3pt double #000}
+ .nt-h{font-size:18pt;margin:6mm 0 1.5mm;padding-bottom:.5mm;border-bottom:.6pt solid #888}
+ .nsub{font-size:16pt}
+ .ntext{line-height:1.2;margin:1mm 0 2mm}
 }
 
 /* ---- ปรับหน้าตา (Angsana New 16pt) ---- */
@@ -145,8 +157,8 @@ table.t tbody tr:hover td{background:#eef4fd}
 .dirbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:8px}
 @media (max-width:700px){nav#nav{position:static}}
 .pgfoot{display:none}
-.pgfoot .pgc{text-align:center;line-height:1.15;margin-bottom:3mm}
-.pgfoot .sgs{display:flex;justify-content:center;gap:12mm}
+.pgfoot .pgc{text-align:center;line-height:1.15;margin-top:2.5mm;padding-top:1.5mm;border-top:.6pt solid #000}
+.pgfoot .sgs{display:flex;justify-content:center;gap:12mm;margin-top:1mm}
 .pgfoot .sg{text-align:center;line-height:1.15;white-space:nowrap}
 .pgfoot .dl{display:inline-block;width:52mm;border-bottom:1.2px dotted #000;margin:0 2mm}
 .pgfoot.one .dl{width:70mm}
@@ -815,7 +827,8 @@ function printDoc(kind){
  $(kind==='fs'?'#printFS':'#printNotes').insertAdjacentHTML('beforeend',footHtml());
  document.body.dataset.print=kind==='fs'?'fs':'notes';setTimeout(()=>window.print(),50);}
 function footHtml(){const d=dirOf();
- return`<div class="pgfoot ${d.count===1?'one':''}"><div class="pgc">หมายเหตุประกอบงบการเงินเป็นส่วนหนึ่งของงบการเงินนี้ ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ</div><div class="sgs">${[0,1].slice(0,d.count).map(i=>{const n=d.names[i].trim();return`<div class="sg">ลงชื่อ<span class="dl"></span>กรรมการ<br>(${n?esc(n):phHtml('[รอข้อมูล: ชื่อกรรมการ'+(d.count===2?' คนที่ '+(i+1):'')+']')})</div>`;}).join('')}</div></div>`;}
+ const sg=[0,1].slice(0,d.count).map(i=>{const n=d.names[i].trim();return`<div class="sg">ลงชื่อ<span class="dl"></span>กรรมการ<br>(${n?esc(n):phHtml('[รอข้อมูล: ชื่อกรรมการ'+(d.count===2?' คนที่ '+(i+1):'')+']')})</div>`;}).join('');
+ return`<div class="pgfoot ${d.count===1?'one':''}"><div class="sgs">${sg}</div><div class="pgc">หมายเหตุประกอบงบการเงินเป็นส่วนหนึ่งของงบการเงินนี้ ขอรับรองว่ารายการข้างต้นเป็นความจริงและถูกต้องทุกประการ</div></div>`;}
 window.addEventListener('afterprint',()=>{delete document.body.dataset.print;});
 
 /* ================= Save / Load ================= */
