@@ -126,6 +126,7 @@ table.nt tr.g td.n{border-top:1px solid #000;border-bottom:3px double #000;font-
  <section class="tab" id="p-fs"></section>
  <section class="tab" id="p-notes"></section>
  <section class="tab" id="p-plan"></section>
+ <section class="tab" id="p-sampling"></section>
 </main>
 <div id="modal"><div class="box" id="modalBox"></div></div>
 <div id="printFS" class="printarea"></div>
@@ -168,7 +169,7 @@ const sideOf=k=>CATK[k]?CATK[k].side:'D';
 
 /* ================= State ================= */
 const mk=()=>Object.create(null);
-function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:''},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{},plan:planDefault()};}
+function blank(){return{app:'AuditProject',version:1,entity:{name:'',fyEnd:'',address:'',business:''},years:{cur:null,prev:null},tb:[],mapRows:[],map:mk(),manual:mk(),adj:[],reviewed:mk(),notes:mk(),seq:{AJE:0,RJE:0},srcInfo:{},plan:planDefault(),sampling:smDefault()};}
 let S=blank();let K={};let dirty=false;let NN={};let NEX={};
 const markDirty=()=>{dirty=true;};
 
@@ -441,7 +442,7 @@ function noteStats(B){
 }
 
 /* ================= Rendering: shared ================= */
-const TABS=[['entity','1 ข้อมูลกิจการ'],['import','2 นำเข้า TB'],['map','3 จับคู่รายการในงบ'],['tb','4 TB'],['adj','5 ADJ'],['lead','6 Leadsheet'],['fs','7 งบการเงิน'],['notes','8 หมายเหตุ'],['plan','9 วางแผน']];
+const TABS=[['entity','1 ข้อมูลกิจการ'],['import','2 นำเข้า TB'],['map','3 จับคู่รายการในงบ'],['tb','4 TB'],['adj','5 ADJ'],['lead','6 Leadsheet'],['fs','7 งบการเงิน'],['notes','8 หมายเหตุ'],['plan','9 วางแผน'],['sampling','10 Sampling']];
 let TAB='entity';
 const yl=()=>ylab();
 const hasTB=()=>S.tb.length>0;
@@ -467,7 +468,7 @@ function updateNav(){
  $('#coName').textContent=S.entity.name?'· '+S.entity.name:'';
 }
 function show(t){TAB=t;document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='p-'+t));renderTab(t);updateNav();}
-function renderTab(t){({entity:rEntity,import:rImport,map:rMap,tb:rTB,adj:rAdj,lead:rLead,fs:rFS,notes:rNotes,plan:rPlan})[t]();}
+function renderTab(t){({entity:rEntity,import:rImport,map:rMap,tb:rTB,adj:rAdj,lead:rLead,fs:rFS,notes:rNotes,plan:rPlan,sampling:rSampling})[t]();}
 function renderAll(){recalc();renderTab(TAB);updateNav();}
 
 /* ================= 1 Entity ================= */
@@ -794,6 +795,7 @@ function validateWork(o){
  if(isO(o.seq)){['AJE','RJE'].forEach(k=>{if(fin(o.seq[k]))C.seq[k]=o.seq[k];});}
  if(isO(o.srcInfo))C.srcInfo=JSON.parse(JSON.stringify(o.srcInfo));
  C.plan=validatePlan(o.plan,E);
+ C.sampling=validateSampling(o.sampling,E);
  C.adj.forEach(a=>a.lines.forEach(l=>{if(l.kind==='acct'&&!C.tb.some(t=>t.code===l.ref))W.push('ADJ '+a.no+' อ้างบัญชี '+l.ref+' ที่ไม่มีใน TB');}));
  return{E,W,C};}
 function loadJsonText(txt){
@@ -857,7 +859,7 @@ function addWb(name,buf,isCsv){
  for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false});
   const rec={file:name,sheet:isCsv?name.replace(/\.[^.]+$/,''):sn,aoa};const ix=POOL.findIndex(p=>p.file===rec.file&&p.sheet===rec.sheet);if(ix>=0)POOL[ix]=rec;else POOL.push(rec);}
  autoSheets();}
-window.AP={get S(){return S;},get K(){return K;},POOL,IMP,addWb,importTb,importMap,recalc,renderAll,show,notesBlocks,noteStats,validateWork,loadJsonText,checks,get NN(){return NN;},openEdFn:openEd,syncDrafts,saveObj:()=>JSON.parse(JSON.stringify(S)),setS:x=>{S=x;},fmt,planSummary,planMat,planScope};
+window.AP={get S(){return S;},get K(){return K;},POOL,IMP,addWb,importTb,importMap,recalc,renderAll,show,notesBlocks,noteStats,validateWork,loadJsonText,checks,get NN(){return NN;},openEdFn:openEd,syncDrafts,saveObj:()=>JSON.parse(JSON.stringify(S)),setS:x=>{S=x;},fmt,planSummary,planMat,planScope,smSelect,smEstimate,smRecon,smPop,smEff,smCsv,smImportBuf,smCfg,smW};
 /* ================= 9 วางแผน (Materiality · Scoping · ROMM) — เพิ่มใหม่ ไม่แตะส่วนเดิม ================= */
 const PL_BENCH=[['rev','รายได้รวม'],['pbt','กำไรก่อนภาษีเงินได้'],['ta','สินทรัพย์รวม'],['eq','ส่วนของผู้ถือหุ้นรวม']];
 const PL_ASSERT=[['E','มีอยู่จริง'],['C','ครบถ้วน'],['A','ถูกต้อง'],['CO','ตัดยอด']];
@@ -984,6 +986,228 @@ function validatePlan(p,E){
    const q={};let ok=true;['inh','ctl'].forEach(f=>{if(v[a][f]==null)return;if(lvl(v[a][f]))q[f]=v[a][f];else ok=false;});if(ok)o[a]=q;else E.push('plan.risk['+k+'].'+a+' ระดับความเสี่ยงไม่ถูกต้อง');}D.risk[k]=o;});
  each('inhReason',(k,v)=>{if(str(v))D.inhReason[k]=v;else E.push('plan.inhReason['+k+'] ต้องเป็นข้อความ');});
  each('method',(k,v)=>{if(str(v)&&PL_METHOD_OPTS.includes(v))D.method[k]=v;else E.push('plan.method['+k+'] ไม่ถูกต้อง');});
+ return D;}
+
+/* ================= 10 Sampling (GL → กระทบยอด → MUS / Random / Key items) — เพิ่มใหม่ ไม่แตะส่วนเดิม ================= */
+const SM_CF={95:3.0,90:2.3,80:1.6};
+const SM_HDR={date:'วันที่',doc:'เลขที่เอกสาร',code:'รหัสบัญชี',name:'ชื่อบัญชี',desc:'รายละเอียด',amt:'Dr.(Cr.)'};
+const smNorm=s=>String(s==null?'':s).replace(/\s+/g,'').toLowerCase();
+const smNum=v=>{const t=String(v==null?'':v).replace(/,/g,'').trim();if(t==='')return null;const n=Number(t);return isFinite(n)?n:null;};
+function smDefault(){return{gl:null,sel:'',items:mk()};}
+function smCfg(key){const c=(S.sampling.items[key])||{};return{method:c.method||'',conf:c.conf==null?null:c.conf,tm:c.tm==null?null:c.tm,seed:c.seed||'',n:c.n==null?null:c.n,thr:c.thr==null?null:c.thr,recon:c.recon||{on:false,reason:'',diff:null},res:c.res||mk()};}
+function smW(key){const o=S.sampling.items;if(!o[key])o[key]={method:'',conf:null,tm:null,seed:'',n:null,thr:null,recon:{on:false,reason:'',diff:null},res:mk()};return o[key];}
+/* ---- PRNG แบบกำหนดผลซ้ำได้ (seed เดิม → ลำดับเดิม) ---- */
+function smPrng(seed){let h=1779033703^String(seed).length;const s=String(seed);for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+ let a=(h=Math.imul(h^h>>>16,2246822507),h=Math.imul(h^h>>>13,3266489909),(h^=h>>>16)>>>0);
+ return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* ---- อ่าน GL ---- */
+function smParseGL(buf,fname){
+ const wb=XLSX.read(buf,{type:'array'});const tried=[];
+ for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false});
+  let hr=-1,cols=null;
+  for(let i=0;i<Math.min(aoa.length,30);i++){const m={};const names=(aoa[i]||[]).map(smNorm);
+   for(const k in SM_HDR){const j=names.indexOf(smNorm(SM_HDR[k]));if(j>=0)m[k]=j;}
+   if(Object.keys(m).length===6){hr=i;cols=m;break;}
+   tried.push(sn+' แถว '+(i+1)+': ขาด '+Object.keys(SM_HDR).filter(k=>!(k in m)).map(k=>SM_HDR[k]).join(', '));}
+  if(hr<0)continue;
+  const rows=[];let invalid=0,blank=0;
+  for(let i=hr+1;i<aoa.length;i++){const r=aoa[i]||[];const code=String(r[cols.code]==null?'':r[cols.code]).trim();
+   if(!code){blank++;continue;}
+   const a=r[cols.amt];if(typeof a!=='number'||!isFinite(a)){invalid++;continue;}
+   let d=r[cols.date];if(typeof d==='number'){const p=XLSX.SSF.parse_date_code(d);d=p?`${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`:String(d);}else d=d==null?'':String(d);
+   rows.push([d,String(r[cols.doc]==null?'':r[cols.doc]),code,String(r[cols.name]==null?'':r[cols.name]),String(r[cols.desc]==null?'':r[cols.desc]),Math.round(a*100)/100]);}
+  return{ok:true,gl:{file:fname,sheet:sn,rows,invalid,blank}};}
+ return{ok:false,err:'ไม่พบชีตที่มีหัวคอลัมน์ครบ ('+Object.values(SM_HDR).join(' | ')+')\n'+tried.slice(0,4).join('\n')};}
+function smImportBuf(buf,fname){
+ let res;try{res=smParseGL(buf,fname);}catch(e){alert('อ่านไฟล์ GL ไม่ได้: '+e.message);return false;}
+ if(!res.ok){alert('นำเข้า GL ไม่ได้\n'+res.err+'\n\nงานที่เปิดอยู่ไม่ถูกเปลี่ยนแปลง');return false;}
+ if(!res.gl.rows.length){alert('ไฟล์ GL ไม่มีแถวข้อมูลที่ใช้ได้');return false;}
+ const hasRes=Object.keys(S.sampling.items).some(k=>Object.keys(S.sampling.items[k].res||{}).length);
+ if(hasRes&&!confirm('มีผลการตรวจที่กรอกไว้แล้ว การนำเข้า GL ใหม่จะล้างผลการตรวจและการยืนยันผลต่าง (ค่าพารามิเตอร์คงไว้) ต้องการดำเนินการต่อหรือไม่'))return false;
+ Object.keys(S.sampling.items).forEach(k=>{S.sampling.items[k].res=mk();S.sampling.items[k].recon={on:false,reason:'',diff:null};});
+ S.sampling.gl=res.gl;markDirty();rSampling();updateNav();return true;}
+/* ---- ประชากร / กระทบยอด / เลือกตัวอย่าง ---- */
+const smIsOpen=r=>String(r[4]).includes('ยอดยกมา');
+function smItems(){return Object.keys(K.item).filter(k=>K.item[k].codes.length);}
+function smPop(key){
+ const gl=S.sampling.gl;if(!gl||!K.item[key])return null;const codes=new Set(K.item[key].codes);
+ let all=0,openN=0,openC=0,netC=0,zero=0,Vc=0;const elig=[];
+ gl.rows.forEach((r,i)=>{if(!codes.has(r[2]))return;all++;const c=Math.round(r[5]*100);netC+=c;
+  if(smIsOpen(r)){openN++;openC+=c;return;}
+  if(c===0){zero++;return;}elig.push(i);Vc+=Math.abs(c);});
+ const seen=new Set();gl.rows.forEach(r=>{if(codes.has(r[2]))seen.add(r[2]);});
+ return{all,openN,open:openC/100,net:netC/100,zero,elig,V:Vc/100,Vc,codesIn:[...seen],codesNone:K.item[key].codes.filter(c=>!seen.has(c))};}
+function smRecon(key){const P=smPop(key);if(!P)return null;const tb=K.item[key].before.cur;const diff=r2(P.net-tb);const c=smCfg(key);
+ const ok=Math.abs(diff)<0.005;const conf=!ok&&c.recon.on&&(c.recon.reason||'').trim()&&c.recon.diff===diff;
+ return{tb,gl:P.net,diff,ok,confirmed:!!conf,pass:ok||!!conf};}
+function smPM(){const s=S.plan&&S.plan.mat.saved?planMat(S.plan.mat.saved):null;return s&&!s.err?s.PM:null;}
+function smHint(key){ // ค่าเริ่มต้นจากแท็บวางแผน (วิธีที่เลือก/แนะนำต่อรายการ)
+ if(typeof planMethod!=='function')return null;const ms=[];
+ PL_ASSERT.forEach(([a])=>{const m=planMethod(key,a);if(m&&m.chosen)ms.push(m.chosen);});if(!ms.length)return null;
+ const has=t=>ms.includes(t);
+ if(has('MUS 95%'))return{method:'mus',conf:95,text:'MUS 95%'};
+ if(has('MUS 90%')||has('MUS 90% หรือ Random'))return{method:'mus',conf:90,text:ms.includes('MUS 90%')?'MUS 90%':'MUS 90% หรือ Random (เลือก MUS 90% เป็นค่าเริ่ม)'};
+ if(has('Random'))return{method:'random',conf:null,text:'Random'};
+ return{method:'',conf:null,text:'Analytical (ไม่ต้องสุ่มตัวอย่าง)'};}
+function smEff(key){const c=smCfg(key),h=smHint(key)||{},pm=smPM();
+ const method=c.method||h.method||'';const conf=c.conf!=null?c.conf:(method==='mus'?(h.conf||null):null);
+ return{method,conf,tm:c.tm!=null?c.tm:pm,tmDefault:c.tm==null,pm,seed:c.seed,n:c.n,thr:c.thr,hint:h};}
+function smSelect(key){
+ const P=smPop(key),R=smRecon(key),E=smEff(key);if(!P)return{err:'ยังไม่ได้นำเข้า GL'};
+ if(!R.pass)return{err:'ยังไม่ผ่านการกระทบยอด — ต้องยืนยันผลต่างพร้อมเหตุผลก่อน'};
+ if(!E.method)return{err:'ยังไม่ได้เลือกวิธีสุ่ม'};
+ const g=S.sampling.gl.rows;
+ if(!P.elig.length)return{err:'ไม่มีรายการที่สุ่มได้ (มีเฉพาะแถวยอดยกมาหรือยอดศูนย์)'};
+ const mk1=(idx,extra)=>Object.assign({idx,amt:g[idx][5],key:false,hits:1},extra||{});
+ if(E.method==='mus'){
+  if(!(E.conf in SM_CF))return{err:'ยังไม่ได้เลือกระดับความเชื่อมั่น (95% / 90% / 80%)'};
+  if(!(E.tm>0))return{err:'ยังไม่มี TM (กรอก TM หรือบันทึก Materiality ในแท็บวางแผนเพื่อใช้ PM)'};
+  if(!E.seed.trim())return{err:'ยังไม่ได้กรอก seed'};
+  const CF=SM_CF[E.conf];const n=Math.ceil(+(P.V*CF/E.tm).toFixed(6));const iv=P.Vc/n; // หน่วยสตางค์
+  const start=smPrng(E.seed)()*iv;let cum=0;const sel=[];let extra=0;
+  P.elig.forEach(i=>{const ac=Math.abs(Math.round(g[i][5]*100));const prev=cum;cum+=ac;
+   const jmin=Math.max(0,Math.ceil((prev-start)/iv)),jmax=Math.min(n-1,Math.ceil((cum-start)/iv)-1);let h=Math.max(0,jmax-jmin+1);
+   const isKey=ac>=iv;if(isKey&&h<1)h=1;if(h>0){sel.push(mk1(i,{key:isKey,hits:h}));if(h>1)extra+=h-1;}});
+  const distinct=sel.length;let why='';
+  if(distinct<n){const multi=sel.filter(x=>x.hits>1);why=`ได้รายการไม่ซ้ำ ${distinct} รายการ น้อยกว่า n = ${n} เพราะรายการใหญ่ถูกจุดสุ่มหลายจุด: ${multi.length} รายการถูกจุดสุ่มมากกว่า 1 จุด (รวมจุดส่วนเกิน ${extra} จุด)`;}
+  return{method:'mus',n,CF,interval:iv/100,V:P.V,TM:E.tm,sel,why,keyCount:sel.filter(x=>x.key).length};}
+ if(E.method==='random'){
+  const n0=E.n;if(!(Number.isInteger(n0)&&n0>0))return{err:'ยังไม่ได้กรอกจำนวนตัวอย่าง n (จำนวนเต็มมากกว่า 0)'};
+  if(!E.seed.trim())return{err:'ยังไม่ได้กรอก seed'};
+  const n=Math.min(n0,P.elig.length);const arr=P.elig.slice();const rng=smPrng(E.seed);
+  for(let i=0;i<n;i++){const j=i+Math.floor(rng()*(arr.length-i));const t=arr[i];arr[i]=arr[j];arr[j]=t;}
+  const sel=arr.slice(0,n).sort((a,b)=>a-b).map(i=>mk1(i));
+  return{method:'random',n,V:P.V,TM:E.tm,sel,why:n<n0?`กรอก n = ${n0} แต่ประชากรมีเพียง ${P.elig.length} รายการ จึงเลือกทั้งหมด ${n} รายการ`:''};}
+ if(E.method==='key'){
+  if(!(E.thr>0))return{err:'ยังไม่ได้กรอกค่าที่กำหนดสำหรับ Key item'};
+  const sel=P.elig.filter(i=>Math.abs(g[i][5])>=E.thr).map(i=>mk1(i,{key:true}));
+  const keyV=r2(sel.reduce((s,x)=>s+Math.abs(x.amt),0));const untested=r2(P.V-keyV);const pm=E.pm;
+  let warn='';if(pm==null)warn='ยังไม่มี PM จากแท็บวางแผน จึงเทียบส่วนที่ไม่ได้ตรวจกับ PM ไม่ได้';
+  else if(untested>=pm)warn=`ส่วนที่ไม่ได้ตรวจ ${fmt(untested)} ≥ PM ${fmt(pm)} — ต้องทำ Analytical หรือสุ่มเพิ่มสำหรับส่วนที่เหลือ`;
+  return{method:'key',n:sel.length,V:P.V,TM:E.tm,sel,keyV,untested,warn,why:''};}
+ return{err:'วิธีสุ่มไม่ถูกต้อง'};}
+function smEstimate(key,S0){
+ if(!S0||S0.err)return null;const res=smCfg(key).res;const sel=S0.sel;
+ const done=sel.filter(x=>typeof res[x.idx]==='number'&&isFinite(res[x.idx])).length;
+ const out={done,total:sel.length,complete:sel.length>0&&done===sel.length};if(!out.complete)return out;
+ const ovr=x=>(x.amt-res[x.idx])*(x.amt>=0?1:-1);
+ out.rows=sel.map(x=>({idx:x.idx,diff:r2(x.amt-res[x.idx]),ovr:ovr(x)}));
+ if(S0.method==='mus'){const iv=S0.interval;out.proj=r2(sel.reduce((s,x)=>s+(x.key?ovr(x):ovr(x)/Math.abs(x.amt)*iv),0));out.how='MUS: Key item นับผลต่างเต็มจำนวน รายการอื่นใช้ (ผลต่าง ÷ ยอดตามบัญชี) × ช่วง';}
+ else if(S0.method==='random'){const sb=sel.reduce((s,x)=>s+Math.abs(x.amt),0);const so=sel.reduce((s,x)=>s+ovr(x),0);out.rate=sb?so/sb:0;out.proj=r2(out.rate*S0.V);out.how='Random: อัตราผลต่างของตัวอย่าง × ยอดประชากร';}
+ else{out.proj=r2(sel.reduce((s,x)=>s+ovr(x),0));out.how='Key items: ผลต่างของรายการที่ตรวจเต็มจำนวน (ส่วนที่ไม่ได้ตรวจไม่ถูกประมาณการ)';}
+ return out;}
+/* ---- CSV ---- */
+function smCsv(key){const S0=smSelect(key);if(!S0||S0.err)return null;const est=smEstimate(key,S0);const res=smCfg(key).res;
+ const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s)&&typeof v==='string')s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+ const head=['ลำดับ','วันที่','เลขที่เอกสาร','รหัสบัญชี','ชื่อบัญชี','รายละเอียด','ยอดตามบัญชี Dr.(Cr.)','Key item','จำนวนจุดสุ่มที่ตก','ยอดที่ตรวจได้','ผลต่าง (ตามบัญชี − ตรวจได้)'];
+ const g=S.sampling.gl.rows;
+ const lines=[head.map(q).join(',')];
+ S0.sel.forEach((x,i)=>{const r=g[x.idx];const a=res[x.idx];const has=typeof a==='number'&&isFinite(a);
+  lines.push([i+1,r[0],r[1],r[2],r[3],r[4],x.amt.toFixed(2),x.key?'ใช่':'ไม่ใช่',S0.method==='mus'?x.hits:'',has?a.toFixed(2):'',has?r2(x.amt-a).toFixed(2):''].map((v,j)=>q(j<=5?String(v):v)).join(','));});
+ lines.push('');lines.push(['วิธี',S0.method==='mus'?'MUS':S0.method==='random'?'Random':'Key items'].map(q).join(','));
+ lines.push(['รายการในงบ',key].map(q).join(','));
+ if(S0.method==='mus'){lines.push(['ยอดประชากร',S0.V.toFixed(2)].join(','));lines.push(['TM',r2(S0.TM).toFixed(2)].join(','));lines.push(['n',S0.n].join(','));lines.push(['ช่วง',S0.interval.toFixed(2)].join(','));}
+ if(est&&est.complete)lines.push(['ประมาณการผลต่างทั้งประชากร',est.proj.toFixed(2)].join(','));else lines.push(['ประมาณการผลต่างทั้งประชากร','ยังสรุปไม่ได้ (ตรวจไม่ครบ)'].join(','));
+ return'﻿'+lines.join('\r\n')+'\r\n';}
+/* ---- แสดงผล ---- */
+const smz=v=>fmt(v)||'-';
+function smSumHtml(key,S0){
+ if(!S0||S0.err)return'';const est=smEstimate(key,S0);const E=smEff(key);
+ let h=`<table class="t"><tbody>
+ <tr><td>วิธี</td><td>${S0.method==='mus'?`MUS · ความเชื่อมั่น ${E.conf}% (CF ${S0.CF}) · n = ${fmt(S0.V)} × ${S0.CF} ÷ ${fmt(S0.TM)} = ${S0.n} · ช่วง = ${fmt(S0.V)} ÷ ${S0.n} = ${fmt(S0.interval)} · Key item ${S0.keyCount} รายการ`:S0.method==='random'?`Random · n = ${S0.n} · ยอดประชากร ${smz(S0.V)}`:`Key items ตั้งแต่ ${smz(E.thr)} · ${S0.n} รายการ · ยอดที่ตรวจ ${smz(S0.keyV)} · ส่วนที่ไม่ได้ตรวจ ${smz(S0.untested)}`}</td></tr>
+ <tr><td>ตัวอย่างที่ได้</td><td>${S0.sel.length} รายการ${S0.method!=='key'&&S0.sel.length<S0.n?` (น้อยกว่า n = ${S0.n})`:''}</td></tr>
+ <tr><td>ความคืบหน้า</td><td>ตรวจแล้ว ${est.done} / ${est.total} รายการ</td></tr></tbody></table>`;
+ if(S0.why)h+=`<div class="msg info">${esc(S0.why)}</div>`;
+ if(S0.warn)h+=`<div class="msg warn">${esc(S0.warn)}</div>`;
+ if(!est.complete)h+=`<div class="msg warn">ยังกรอกผลการตรวจไม่ครบ (ช่องว่าง = ยังไม่ตรวจ) จึงยังไม่สรุปผลและไม่ประมาณการผลต่าง</div>`;
+ else{const tm=S0.TM;const over=tm!=null&&Math.abs(est.proj)>tm;
+  h+=`<div class="msg ${tm==null?'info':over?'bad':'ok'}"><b>ประมาณการผลต่างทั้งประชากร = ${smz(est.proj)}</b> บาท${est.rate!=null?` (อัตราผลต่างตัวอย่าง ${(est.rate*100).toFixed(4)}%)`:''}<br>${tm==null?'ไม่มี TM ให้เทียบ':`เทียบ TM ${fmt(tm)}: ${over?'เกิน TM — ผู้สอบต้องพิจารณาขยายตัวอย่างหรือเสนอปรับปรุง':'ไม่เกิน TM'}`}<br><small>${esc(est.how)} · ค่าบวก = ยอดตามบัญชีแสดงสูงกว่าที่ตรวจได้ · ผู้สอบต้องพิจารณาทิศทางและลักษณะของผลต่างเอง</small></div>`;}
+ return h;}
+function rSampling(){
+ const el=$('#p-sampling');
+ if(!hasTB()){el.innerHTML='<div class="card"><div class="msg info">นำเข้า TB และจับคู่รายการในงบก่อน (แท็บ 2–3)</div></div>';return;}
+ const gl=S.sampling.gl;const items=smItems();
+ let h=`<div class="card"><h2>1. นำเข้า GL (.xlsx)</h2><p class="mut">อ่านในเบราว์เซอร์เท่านั้น ไม่ส่งออก · อ่านคอลัมน์ตามชื่อหัว: ${Object.values(SM_HDR).join(' | ')} · แถวที่รายละเอียดมีคำว่า "ยอดยกมา" ใช้กระทบยอดแต่ไม่นำไปสุ่ม</p>
+ <button class="btn" data-smact="glpick">นำเข้า GL (.xlsx)</button><input type="file" id="fGL" accept=".xlsx,.xls" style="display:none">
+ ${gl?`<p>ไฟล์ <b>${esc(gl.file)}</b> · ชีต ${esc(gl.sheet)} · ${gl.rows.length} แถว${gl.invalid?` · ข้าม ${gl.invalid} แถวที่ยอดไม่ใช่ตัวเลข`:''}${gl.blank?` · ข้าม ${gl.blank} แถวที่ไม่มีรหัสบัญชี`:''}</p>`:'<p class="mut">ยังไม่ได้นำเข้า GL</p>'}</div>`;
+ if(!gl){el.innerHTML=h;return;}
+ if(!S.sampling.sel||!items.includes(S.sampling.sel))S.sampling.sel='';
+ const key=S.sampling.sel;
+ h+=`<div class="card"><h2>2. เลือกรายการในงบ และกระทบยอดก่อนสุ่ม</h2>
+ <label>รายการในงบ <select data-sm="item"><option value="">— เลือก —</option>${items.map(k=>`<option value="${esc(k)}" ${k===key?'selected':''}>${esc(k)}</option>`).join('')}</select></label>`;
+ if(!key){el.innerHTML=h+'</div>';return;}
+ const P=smPop(key),R=smRecon(key),c=smCfg(key),E=smEff(key);
+ h+=`<p class="mut">บัญชีใน TB ของรายการนี้: ${K.item[key].codes.join(', ')}${P.codesNone.length?` · <b>ไม่พบใน GL:</b> ${P.codesNone.join(', ')}`:''}</p>
+ <table class="t"><tbody><tr><td>แถว GL ที่กรองได้</td><td class="n">${P.all}</td></tr>
+ <tr><td>ผลรวม Dr.(Cr.) ของ GL (รวมแถวยอดยกมา ${P.openN} แถว ยอด ${smz(P.open)})</td><td class="n">${smz(P.net)}</td></tr>
+ <tr><td>ยอดงบทดลองก่อนปรับปรุง (TB ปีปัจจุบัน)</td><td class="n">${smz(R.tb)}</td></tr>
+ <tr class="tot"><td>ผลต่าง</td><td class="n">${smz(R.diff)}</td></tr>
+ <tr><td>ประชากรที่สุ่มได้ (ไม่รวมยอดยกมา${P.zero?` และยอดศูนย์ ${P.zero} แถว`:''})</td><td class="n">${P.elig.length} รายการ · ยอดรวมสัมบูรณ์ ${smz(P.V)}</td></tr></tbody></table>`;
+ if(R.ok)h+='<div class="msg ok">กระทบยอดได้ ผลต่างเป็นศูนย์</div>';
+ else{h+=`<div class="msg bad">GL ไม่เท่ากับ TB ก่อนปรับปรุง ผลต่าง ${smz(R.diff)} บาท — ยังไม่สามารถสุ่มได้จนกว่าจะยืนยันพร้อมเหตุผล</div>
+  <label><input type="checkbox" data-sm="reconOn" ${c.recon.on&&c.recon.diff===R.diff?'checked':''}> ยืนยันว่ารับทราบผลต่างนี้และให้สุ่มต่อ</label><br>
+  <label>เหตุผล (บังคับ)<input type="text" data-sm="reconReason" value="${esc(c.recon.reason||'')}" style="width:100%"></label>
+  ${R.confirmed?'<div class="msg warn">ยืนยันผลต่างแล้ว (ผลต่าง '+smz(R.diff)+') — ถ้ายอดเปลี่ยน ต้องยืนยันใหม่</div>':''}`;}
+ h+='</div>';
+ if(R.pass){
+  const hint=E.hint&&E.hint.text?`ค่าเริ่มจากแท็บวางแผน: ${esc(E.hint.text)}`:'แท็บวางแผนยังไม่มีวิธีตรวจสำหรับรายการนี้ — ต้องเลือกเอง';
+  const opt=(v,l,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`;
+  h+=`<div class="card"><h2>3. วิธีสุ่ม</h2><p class="mut">${hint} · PM จากแท็บวางแผน: ${E.pm!=null?fmt(E.pm):'ยังไม่ได้บันทึก Materiality'}</p>
+  <label>วิธี <select data-sm="method">${opt('','— เลือก —',E.method)}${opt('mus','MUS',E.method)}${opt('random','Random',E.method)}${opt('key','Key items',E.method)}</select></label>`;
+  if(E.method==='mus')h+=` <label>ความเชื่อมั่น <select data-sm="conf">${opt('','— เลือก —',String(E.conf||''))}${[95,90,80].map(v=>opt(String(v),v+'% (CF '+SM_CF[v].toFixed(1)+')',String(E.conf||''))).join('')}</select></label>
+   <label>TM (ค่าเริ่ม = PM) <input type="number" step="any" data-sm="tm" value="${E.tm!=null?E.tm:''}" style="width:130px"></label>`;
+  if(E.method==='mus'||E.method==='random')h+=` <label>seed <input type="text" data-sm="seed" value="${esc(c.seed)}" style="width:120px"></label>`;
+  if(E.method==='random')h+=` <label>จำนวนตัวอย่าง n <input type="number" min="1" step="1" data-sm="n" value="${c.n!=null?c.n:''}" style="width:90px"></label>`;
+  if(E.method==='key')h+=` <label>Key item = ยอดตั้งแต่ <input type="number" step="any" data-sm="thr" value="${c.thr!=null?c.thr:''}" style="width:130px"> บาท</label>`;
+  h+='</div>';
+  const S0=smSelect(key);
+  h+=`<div class="card"><h2>4. ตารางตัวอย่างและผลการตรวจ</h2>`;
+  if(S0.err)h+=`<div class="msg info">${esc(S0.err)}</div>`;
+  else{const g=S.sampling.gl.rows;const est=smEstimate(key,S0);const rm=est&&est.rows?Object.fromEntries(est.rows.map(r=>[r.idx,r.diff])):{};
+   h+=`<div id="smSum">${smSumHtml(key,S0)}</div><p><button class="btn sec" data-smact="csv">ส่งออกตารางตัวอย่าง (CSV)</button></p>
+   <div class="tw"><table class="t"><thead><tr><th>#</th><th>วันที่</th><th>เลขที่เอกสาร</th><th>รหัส</th><th>ชื่อบัญชี</th><th>รายละเอียด</th><th class="n">ยอดตามบัญชี Dr.(Cr.)</th><th>Key</th><th class="n">ยอดที่ตรวจได้ (ว่าง = ยังไม่ตรวจ)</th><th class="n">ผลต่าง</th></tr></thead><tbody>
+   ${S0.sel.map((x,i)=>{const r=g[x.idx];const a=c.res[x.idx];const has=typeof a==='number'&&isFinite(a);
+    return`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="n">${fmt(x.amt)}</td><td>${x.key?'<span class="pill bad">Key</span>':''}${S0.method==='mus'&&x.hits>1?` <small>×${x.hits}</small>`:''}</td><td class="n"><input type="text" inputmode="decimal" data-sm="res" data-i="${x.idx}" value="${has?a:''}" style="width:130px;text-align:right"></td><td class="n" id="smd-${x.idx}">${has?smz(r2(x.amt-a)):''}</td></tr>`;}).join('')}
+   </tbody></table></div>`;}
+  h+='</div>';}
+ el.innerHTML=h;}
+function smRefresh(){const y=window.scrollY;rSampling();window.scrollTo(0,y);}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-smact]');if(!b)return;
+ if(b.dataset.smact==='glpick'){$('#fGL').click();return;}
+ if(b.dataset.smact==='csv'){const key=S.sampling.sel;const t=smCsv(key);if(!t){alert('ยังไม่มีตารางตัวอย่างให้ส่งออก');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download='sampling-'+(key||'item').replace(/[\\/:*?"<>|\s]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='fGL'){const f=t.files[0];if(f)f.arrayBuffer().then(b=>{smImportBuf(b,f.name);t.value='';});return;}
+ const f=t.dataset&&t.dataset.sm;if(!f)return;const key=S.sampling.sel;
+ if(f==='item'){S.sampling.sel=t.value;markDirty();smRefresh();return;}
+ if(f==='res'){const c=smW(key);const v=smNum(t.value);const i=t.dataset.i;if(v==null){delete c.res[i];if(String(t.value).trim()!==''){t.value='';}}else c.res[i]=v;markDirty();
+  const S0=smSelect(key);const x=S0.sel&&S0.sel.find(z=>String(z.idx)===i);const d=document.getElementById('smd-'+i);if(d)d.textContent=v==null||!x?'':smz(r2(x.amt-v));
+  const sm=document.getElementById('smSum');if(sm)sm.innerHTML=smSumHtml(key,S0);return;}
+ const c=smW(key);
+ if(f==='method')c.method=t.value;
+ else if(f==='conf')c.conf=t.value?+t.value:null;
+ else if(f==='tm')c.tm=smNum(t.value);
+ else if(f==='seed')c.seed=t.value;
+ else if(f==='n'){const v=smNum(t.value);c.n=v==null?null:Math.floor(v);}
+ else if(f==='thr')c.thr=smNum(t.value);
+ else if(f==='reconOn'){const R=smRecon(key);c.recon.on=t.checked;c.recon.diff=t.checked?R.diff:null;}
+ else if(f==='reconReason'){c.recon.reason=t.value;const R=smRecon(key);if(c.recon.on)c.recon.diff=R.diff;}
+ markDirty();smRefresh();});
+function validateSampling(p,E){
+ const D=smDefault();if(p==null)return D;
+ const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);const str=x=>typeof x==='string';const fin=x=>typeof x==='number'&&isFinite(x);
+ if(!isO(p)){E.push('sampling ต้องเป็นออบเจกต์');return D;}
+ if(p.gl!=null){const g=p.gl;let ok=isO(g)&&str(g.file)&&str(g.sheet)&&Array.isArray(g.rows);
+  if(ok){for(let i=0;i<g.rows.length;i++){const r=g.rows[i];if(!Array.isArray(r)||r.length!==6||!r.slice(0,5).every(str)||!r[2]||!fin(r[5])){E.push('sampling.gl.rows แถวที่ '+(i+1)+' ไม่ถูกต้อง');ok=false;break;}}}
+  else E.push('sampling.gl ไม่ถูกต้อง');
+  if(ok)D.gl={file:g.file,sheet:g.sheet,rows:g.rows.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5]]),invalid:fin(g.invalid)?g.invalid:0,blank:fin(g.blank)?g.blank:0};}
+ if(p.sel!=null){if(str(p.sel))D.sel=p.sel;else E.push('sampling.sel ต้องเป็นข้อความ');}
+ if(p.items!=null){if(!isO(p.items))E.push('sampling.items ต้องเป็นออบเจกต์');else for(const k of Object.keys(p.items)){if(k==='__proto__')continue;const c=p.items[k];
+  if(!isO(c)||(c.method!=null&&!['','mus','random','key'].includes(c.method))||(c.conf!=null&&!(c.conf in SM_CF))||(c.tm!=null&&!fin(c.tm))||(c.seed!=null&&!str(c.seed))||(c.n!=null&&!(Number.isInteger(c.n)&&c.n>0))||(c.thr!=null&&!fin(c.thr))){E.push('sampling.items['+k+'] ไม่ถูกต้อง');continue;}
+  const rc=c.recon;if(rc!=null&&!(isO(rc)&&typeof rc.on==='boolean'&&(rc.reason==null||str(rc.reason))&&(rc.diff==null||fin(rc.diff)))){E.push('sampling.items['+k+'].recon ไม่ถูกต้อง');continue;}
+  const res=mk();let bad=false;if(c.res!=null){if(!isO(c.res))bad=true;else for(const i of Object.keys(c.res)){if(!/^\d+$/.test(i)||!fin(c.res[i])||(D.gl&&+i>=D.gl.rows.length)){bad=true;break;}res[i]=c.res[i];}}
+  if(bad){E.push('sampling.items['+k+'].res ไม่ถูกต้อง');continue;}
+  D.items[k]={method:c.method||'',conf:c.conf==null?null:c.conf,tm:c.tm==null?null:c.tm,seed:c.seed||'',n:c.n==null?null:c.n,thr:c.thr==null?null:c.thr,recon:{on:rc?rc.on:false,reason:rc&&rc.reason?rc.reason:'',diff:rc&&rc.diff!=null?rc.diff:null},res};}}
  return D;}
 
 recalc();show('entity');
